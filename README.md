@@ -2,7 +2,9 @@
 
 Turn a final score into a portrait match graphic and editable posts for Instagram and X. Start with a fictional match, change the score and export a **1080 × 1350 PNG**. Local captions work without accounts or API keys.
 
-![Match studio with a live scorecard and caption editor](preview.png)
+![Edit a result, change poster styles and save a Tamil report](demo.gif)
+
+[Full-size screenshot](preview.png) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
 ## Start on Windows
 
