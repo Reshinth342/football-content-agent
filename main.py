@@ -14,7 +14,10 @@ from typing import Annotated
 from src.agent.generator import FootballAIAgent
 from src.data.models import Goals, League, Match, MatchStatus, Team, Venue
 
-app = FastAPI(title="FootyTracker")
+from publisher import router
+
+app = FastAPI(title="FootyTracker", version="1.2.0")
+app.include_router(router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["localhost", "127.0.0.1", "testserver"])
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
 

@@ -33,7 +33,20 @@ summary{cursor:pointer;font-weight:650}details button{margin-top:10px}
 <button id="queue">Save draft</button> <button id="share">Review &amp; share</button>
 <output id="planmsg" aria-live="polite">Saved in this browser. Nothing posts automatically.</output>
 <div id="scheduleList"></div><output id="stats"></output>
-</details></section><section><canvas aria-label="Full-time match graphic" width="1080" height="1350" id="art"></canvas>
+</details><details id="delivery">
+<summary>Publishing queue</summary>
+<p style="margin:12px 0">Select an X or Instagram caption above. Practice mode never contacts social accounts.</p>
+<label>Delivery mode<select id="mode" style="display:block;max-width:100%;margin-top:6px"><option value="practice">Practice</option><option value="live" disabled>Live · requires setup</option></select></label>
+<output id="account"></output>
+<label id="jpegField">Public JPEG URL for Instagram<input id="jpeg" type="url" placeholder="https://…" autocomplete="off"></label>
+<small id="assetInfo" style="display:block;margin-top:10px;letter-spacing:0;line-height:1.6">Instagram uses your hosted JPEG, not the canvas preview.</small>
+<label>Local time · leave blank for now<input id="due" type="datetime-local"></label>
+<button type="button" id="review">Review delivery</button>
+<output id="deliveryState" role="status"></output>
+<p style="margin:12px 0">Keep the server running. Closing it discards this queue. Saved planner drafts are separate.</p>
+<div id="deliveries"></div>
+</details>
+</section><section><canvas aria-label="Full-time match graphic" width="1080" height="1350" id="art"></canvas>
 <button class="primary" id="save">Download PNG &nbsp; &darr;</button><output>1080 × 1350 px &nbsp; / &nbsp; Portrait 4:5</output><details><summary>Add your own artwork</summary><p>Use only badges and photos you have permission to share.</p>
 <label>Home badge<input type="file" accept="image/png,image/jpeg,image/webp" id="badge0"></label>
 <label>Away badge<input type="file" accept="image/png,image/jpeg,image/webp" id="badge1"></label>
@@ -192,6 +205,72 @@ $('share').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')notice.textContent='Sharing unavailable. Use Copy and Download.'}
 }
 renderPlan()
+
+const delivery=$('delivery'),mode=$('mode'),message=$('deliveryState')
+let accounts={},lastRows='',timer
+const network=()=>({content_x:'X',content_instagram:'Instagram'})[channel.value]
+function showAccount(reset){
+ if(reset)mode.value='practice'
+ const platform=network(),linked=accounts[platform]
+ if(!linked)mode.value='practice'
+ mode.options[1].disabled=!linked
+ mode.options[1].textContent=linked?'Live · '+platform:'Live · requires setup'
+ $('account').textContent=!platform?'Choose a social caption instead of the report.':
+   mode.value==='live'?'Public post to '+platform+' · '+linked:'Simulation only · '+platform
+ $('jpegField').style.display=$('assetInfo').style.display=platform==='Instagram'?'block':'none'
+ $('review').disabled=!platform
+}
+channel.addEventListener('change',()=>showAccount(true))
+mode.onchange=()=>showAccount(false)
+async function sendQueue(path,body={}){
+ const response=await fetch('/publish/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ const result=await response.json()
+ if(!response.ok)throw Error(typeof result.detail==='string'?result.detail:'Check your caption, URL and time.')
+ return result
+}
+async function refreshQueue(){
+ try{
+  const result=await sendQueue('status')
+  accounts=result.accounts;showAccount(false)
+  const snapshot=JSON.stringify(result.items)
+  if(snapshot===lastRows)return
+  lastRows=snapshot
+  const list=$('deliveries');list.replaceChildren()
+  for(const item of result.items){
+   const row=document.createElement('article')
+   row.style.cssText='border-top:1px solid #374143;padding:12px 0;white-space:pre-line;overflow-wrap:anywhere'
+   row.textContent=item.network+' · '+item.account+' · '+new Date(item.due*1000).toLocaleString()+'\n'+item.state+'\n'+item.text+'\n'
+   if(item.state==='Scheduled'){
+    const button=document.createElement('button');button.textContent='Cancel delivery'
+    button.onclick=async()=>{try{await sendQueue('cancel/'+item.id);await refreshQueue()}catch(e){message.textContent=e.message}}
+    row.append(button)
+   }
+   list.append(row)
+  }
+ }catch(e){message.textContent='Queue unavailable. Check the local server.'}
+}
+delivery.ontoggle=()=>{
+ clearInterval(timer);showAccount(true)
+ if(delivery.open){refreshQueue();timer=setInterval(refreshQueue,5000)}
+}
+$('review').onclick=async()=>{
+ if(!caption.value.trim()||revision!==draftVersion){message.textContent='Generate a caption with the latest match details first.';return}
+ const live=mode.value==='live',platform=network(),account=live?accounts[platform]:'Practice'
+ const image=platform==='Instagram'?$('jpeg').value.trim():''
+ if(platform==='Instagram'&&!/^https:\/\//i.test(image)){message.textContent='Enter a public HTTPS JPEG link.';return}
+ if(platform==='X'&&Array.from(caption.value).length>280){message.textContent='Shorten the X caption to 280 characters.';return}
+ const date=$('due').value?new Date($('due').value):null
+ if(date&&(!(date.getTime()>Date.now())||date.getTime()>Date.now()+604800000)){message.textContent='Select a future time within seven days.';return}
+ const text=caption.value
+ const promptText=[live?'Approve a PUBLIC post?':'Run a practice delivery?',platform+' · '+account,date?date.toLocaleString():'Immediately',image||'Text only',text,live?'The server will send this once at the chosen time. Provider fees may apply.':'Nothing will be posted.'].join('\n\n')
+ if(!confirm(promptText))return
+ $('review').disabled=true
+ try{
+  await sendQueue('schedule',{id:crypto.randomUUID(),network:platform,account,text,image,due:(date?.getTime()??Date.now())/1000,approved:true,live})
+  message.textContent='Accepted. Check delivery status below.'
+ }catch(e){message.textContent=e.message}
+ finally{showAccount(true);await refreshQueue()}
+}
 
 draw();form.requestSubmit()
 </script></html>

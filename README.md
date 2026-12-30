@@ -6,7 +6,23 @@ Turn a final score into a portrait match graphic and editable posts for Instagra
 
 [Full-size screenshot](preview.png) · [What changed](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
-## Start on Windows
+## Windows x64 installer
+
+[Get the latest Windows release](https://github.com/Reshinth342/football-content-agent/releases/latest) · [Check the build](https://github.com/Reshinth342/football-content-agent/actions/workflows/windows.yml)
+
+1. Download **FootyTracker-Setup-x64.exe** and its matching **.sha256** file. This is an unsigned community build. Compare the checksum with the output of the following PowerShell command before running it.
+
+   ~~~powershell
+   Get-FileHash .\FootyTracker-Setup-x64.exe -Algorithm SHA256
+   ~~~
+
+2. Install for your Windows account. Open **FootyTracker** in the Start menu. Python and the local editor dependencies are included. Local captions and poster exports work offline.
+3. Your browser opens automatically. Keep the console window open while editing. Press Ctrl+C to stop the local server.
+
+To remove the application, use Windows Settings → Apps. User-created files and browser storage may remain. Back up anything you want to keep first.
+
+## Run from source
+
 
 After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
 
@@ -46,12 +62,28 @@ flowchart LR
   A --> F[Canvas poster]
 ~~~
 
+## Publish with approval
+
+**Practice mode is the default.** Open Publishing queue, choose an X or Instagram caption, and review it. Leave the delivery time empty for an immediate simulation. No social request is made in practice mode.
+
+Live posting is optional. Use a private machine. Set environment variables for the server process before starting it. Never place tokens in the HTML, repository, issues or screenshots. Only enable the network you intend to use.
+
+| Service | Server settings |
+| --- | --- |
+| X | Set X_USERNAME and X_USER_TOKEN. Supply a user OAuth token with profile read and post write access. Text only. The app verifies the connected username before posting. |
+| Instagram | Set IG_USER_ID, IG_ACCESS_TOKEN and META_GRAPH_VERSION for the Facebook Login Graph API. Use a professional account with publishing access, a supported version such as v23.0 and a publicly reachable HTTPS JPEG URL that you control. |
+| Live switch | Set FOOTY_LIVE to 1 and restart. The editor still starts each review in practice mode. |
+
+Review the network, account, caption, time and media address in the confirmation dialog. For Instagram the hosted JPEG is used. The editor never uploads the canvas automatically. Publishing can incur provider charges. Review [X developer access](https://docs.x.com/) and [Instagram publishing](https://developers.facebook.com/docs/instagram-platform/) first.
+
+The queue runs in one server process for up to seven days. Closing the server discards pending deliveries. Keep your computer awake. Cancel an item while it is Scheduled. Deliveries over two minutes late expire, and uncertain results are never retried automatically. Check the target account before resubmitting. Calendar reminders and saved drafts do not authorize delivery.
+
 ## Optional AI
 
-Install google-genai with the same Python interpreter and set GEMINI_API_KEY in the server environment before launching. Optionally set GEMINI_MODEL. Only checking the Gemini box sends your match details for that draft. Provider usage charges may apply. Failed generations fall back to a local template. Verify model output before publishing.
+For source installations, install google-genai with the same Python interpreter and set GEMINI_API_KEY in the server environment before launching. Optionally set GEMINI_MODEL. Only checking the Gemini box sends your match details for that draft. Provider usage charges may apply. Failed generations fall back to a local template. Verify model output before publishing.
 
-This edition uses the original Python agent, fixture models and hashtag optimizer with a local FastAPI editor. It covers manual full-time results. Live scores refresh on request. The application never reads social account cookies or posts in the background.
+This edition uses the original Python agent, fixture models and hashtag optimizer with a local FastAPI editor. It covers manual full-time results. Live scores refresh on request. The application never reads browser cookies. Only explicitly approved live queue entries can publish in the background.
 
 ## Tests
 
-Install pytest and httpx in the environment, then run python -m pytest. The suite covers result handling, input checks and a mocked AI response. No live key is needed.
+Install pytest and httpx in the environment, then run python -m pytest. The suite covers result handling, input checks and a mocked AI response. Publishing tests simulate both providers, cancellation, account changes and duplicate submissions. No live key is needed.
