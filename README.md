@@ -1,6 +1,10 @@
 # FootyTracker · Football Content Agent
 
+[![Python tests](https://github.com/Reshinth342/football-content-agent/actions/workflows/tests.yml/badge.svg)](https://github.com/Reshinth342/football-content-agent/actions/workflows/tests.yml) [![Windows installer](https://github.com/Reshinth342/football-content-agent/actions/workflows/windows.yml/badge.svg)](https://github.com/Reshinth342/football-content-agent/actions/workflows/windows.yml)
+
 Turn a final score into a portrait match graphic and editable posts for Instagram and X. Start with a fictional match, change the score and export a **1080 × 1350 PNG**. Local captions work without accounts or API keys.
+
+**[Download for Windows x64](https://github.com/Reshinth342/football-content-agent/releases/download/v1.2.0/FootyTracker-Setup-x64.exe)** · [SHA-256](https://github.com/Reshinth342/football-content-agent/releases/download/v1.2.0/FootyTracker-Setup-x64.exe.sha256) · [Release notes](https://github.com/Reshinth342/football-content-agent/releases/tag/v1.2.0)
 
 ![Edit a result, change poster styles and save a Tamil report](demo.gif)
 
@@ -22,7 +26,6 @@ Turn a final score into a portrait match graphic and editable posts for Instagra
 To remove the application, use Windows Settings → Apps. User-created files and browser storage may remain. Back up anything you want to keep first.
 
 ## Run from source
-
 
 After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
 
@@ -80,10 +83,21 @@ The queue runs in one server process for up to seven days. Closing the server di
 
 ## Optional AI
 
-For source installations, install google-genai with the same Python interpreter and set GEMINI_API_KEY in the server environment before launching. Optionally set GEMINI_MODEL. Only checking the Gemini box sends your match details for that draft. Provider usage charges may apply. Failed generations fall back to a local template. Verify model output before publishing.
+For source installations, install google-genai with the same Python interpreter and set GEMINI_API_KEY in the server environment before launching. Optionally set GEMINI_MODEL. Select the Gemini checkbox for an English draft to send its match details to Google. Provider usage charges may apply. Failed generations fall back to a local template. Verify model output before publishing.
 
 This edition uses the original Python agent, fixture models and hashtag optimizer with a local FastAPI editor. It covers manual full-time results. Live scores refresh on request. The application never reads browser cookies. Only explicitly approved live queue entries can publish in the background.
 
 ## Tests
 
 Install pytest and httpx in the environment, then run python -m pytest. The suite covers result handling, input checks and a mocked AI response. Publishing tests simulate both providers, cancellation, account changes and duplicate submissions. No live key is needed.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| The browser did not open | Open [the local desk](http://127.0.0.1:8060/) while the server is running. |
+| Live delivery is disabled | Choose an X or Instagram caption. Check the matching server environment settings and restart. A report cannot be sent directly. |
+| A caption is stale | Regenerate after changing the score. This replaces your edits, so save a copy first. |
+| Publishing is unconfirmed | Check the provider account before taking any further action. A timeout can happen after a successful post. |
+
+The Windows release check installs the EXE and generates a caption from a fictional result. The test suite uses simulated provider responses. It never publishes a real post.
