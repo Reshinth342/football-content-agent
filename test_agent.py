@@ -27,3 +27,30 @@ def test_model_opt_in(monkeypatch):
         headline="FT", content_x="North City 2-1 Port Athletic", content_instagram="Recap"))
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert client.post("/draft", json=dict(sample, ai=True)).json()["metadata"]["ai"]
+
+
+def test_tamil_and_report():
+    tamil = client.post("/draft", json=dict(sample, language="ta")).json()
+    assert "வெற்றி" in tamil["content_instagram"]
+    assert "2–1" in tamil["metadata"]["report"]
+    assert client.post("/draft", json=dict(sample, language="ta", ai=True)).status_code == 422
+    draw = client.post("/draft", json=dict(sample, h=0, a=0)).json()
+    assert "Neither team scored" in draw["metadata"]["report"]
+
+
+def test_feed(monkeypatch):
+    import main
+    monkeypatch.setattr(main, "_feed_cache", {})
+    monkeypatch.delenv("FOOTBALL_API_KEY", raising=False)
+    headers = {"origin":"http://testserver"}
+    assert client.post("/live", headers=headers).status_code == 503
+    monkeypatch.setenv("FOOTBALL_API_KEY", "test")
+    calls = []
+    def mock_feed(key):
+        calls.append(key)
+        return [{"minute":45}]
+    monkeypatch.setattr(main, "read_scores", mock_feed)
+    assert client.post("/live").status_code == 403
+    for _ in range(2):
+        assert client.post("/live", headers=headers).json()["rows"][0]["minute"] == 45
+    assert calls == ["test"]

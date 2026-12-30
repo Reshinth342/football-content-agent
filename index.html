@@ -4,35 +4,60 @@
 <style>
 *{box-sizing:border-box}body{background:#101415;color:#fafaf6;font:15px system-ui;margin:0}main,header{max-width:1100px;margin:auto;padding:24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #323637}strong{font:bold italic 24px Arial;letter-spacing:-1px}b,small{color:#cbff50}small{font:bold 12px monospace;letter-spacing:1.5px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0 0 6px}p,label,output{color:#b3bdbd;font-size:14px}p{margin:0 0 28px}.grid{display:grid;grid-template-columns:1fr 42%;gap:4%}section{min-width:0}form,.draft{background:#1b2022;border:1px solid #303638;border-radius:18px;padding:22px;margin-bottom:16px}label{display:block;flex:1;min-width:0;margin-top:14px}label.score{flex:0 0 75px}input,textarea,select,button{background:#101415;color:white;padding:12px;border-radius:9px;border:1px solid #394246;font:inherit}input:not([type=checkbox]),textarea{width:100%;margin-top:6px;font-size:16px}button{cursor:pointer;font-weight:650}button:hover{border-color:#cbff50}button:disabled{opacity:.5}button.primary{background:#cbff50;color:#141711;width:100%;margin-top:16px}textarea{resize:vertical;line-height:1.5;margin:15px 0 8px}canvas{width:100%;border-radius:15px;display:block}output{display:block;margin-top:8px}select{padding:9px}input{accent-color:#cbff50}input:focus,textarea:focus{outline:2px solid #cbff50}
 @media(max-width:760px){.grid{display:flex;flex-direction:column;gap:8px}main,header{padding:16px}form,.draft{padding:16px}small{font-size:10px}}
+
+details{padding:16px;border:1px solid #384145;background:#181e20;border-radius:14px;margin:14px 0}
+summary{cursor:pointer;font-weight:650}details button{margin-top:10px}
+#scheduleList article,#scores div{padding:12px 0;border-bottom:1px solid #374143;overflow-wrap:anywhere;white-space:pre-line}
+#scheduleList button{margin-right:6px;font-size:13px}
+.row select{max-width:55%}#language,#theme{display:block;width:100%;max-width:100%;margin-top:6px}
+@media(max-width:480px){.row{flex-wrap:wrap}.row label{min-width:95px}#channel{max-width:100%}}
 </style>
 <header><strong><b>///</b> FootyTracker</strong><small>● MATCH DESK</small></header>
 <main><h1>Full-time studio</h1><p>Turn a final score into a match card and two editable captions.</p>
+<details><summary>Live scores</summary><output id="feednote">Set FOOTBALL_API_KEY on the server for API-Football scores. Refresh uses your provider quota.</output><button id="refresh" disabled>Refresh scores</button><div id="scores"></div></details>
 <div class="grid"><section>
 <form id="editor"><small>01 &nbsp; MATCH DETAILS</small>
 <div class="row"><label>Home club<input name="home" required maxlength="32" value="North City"></label><label class="score">Goals<input type="number" name="h" min="0" max="99" required value="3"></label></div>
 <div class="row"><label>Away club<input name="away" required maxlength="32" value="Port Athletic"></label><label class="score">Goals<input type="number" name="a" min="0" max="99" required value="2"></label></div>
 <div class="row"><label>Competition<input name="league" required maxlength="32" value="Metro Cup"></label><label>Venue<input name="ground" required maxlength="32" value="Riverside Park"></label></div>
+<div class="row"><label>Language<select id="language" name="language"><option value="en">English</option><option value="ta">தமிழ்</option></select></label>
+<label>Poster style<select id="theme"><option>Stadium</option><option>Night sky</option><option>Matchday red</option></select></label></div>
 <label id="aiOption" hidden style="display:none"><input id="ai" type="checkbox"> Send match details to Gemini for this draft</label>
 <button id="generate" class="primary">Generate captions &rarr;</button>
 <output id="state" aria-live="polite"></output></form>
-<div class="draft"><div class="row"><small>02 &nbsp; CAPTION</small><select id="channel" aria-label="Platform"><option value="content_instagram">Instagram</option><option value="content_x">X</option></select></div>
+<div class="draft"><div class="row"><small>02 &nbsp; CAPTION</small><select id="channel" aria-label="Platform"><option value="content_instagram">Instagram</option><option value="content_x">X</option><option value="report">Match report</option></select></div>
 <textarea aria-label="Editable caption" id="copytext" rows="6"></textarea>
-<div class="row"><output id="count"></output><button id="copy">Copy caption</button></div></div></section>
-<section><canvas aria-label="Full-time match graphic" width="1080" height="1350" id="art"></canvas>
-<button class="primary" id="save">Download PNG &nbsp; &darr;</button><output>1080 × 1350 px &nbsp; / &nbsp; Portrait 4:5</output></section></div></main>
+<div class="row"><output id="count"></output><button id="copy">Copy caption</button></div></div>
+<details><summary>Plan &amp; share</summary>
+<label>Local publishing time<input type="datetime-local" id="when"></label>
+<button id="queue">Save draft</button> <button id="share">Review &amp; share</button>
+<output id="planmsg" aria-live="polite">Saved in this browser. Nothing posts automatically.</output>
+<div id="scheduleList"></div><output id="stats"></output>
+</details></section><section><canvas aria-label="Full-time match graphic" width="1080" height="1350" id="art"></canvas>
+<button class="primary" id="save">Download PNG &nbsp; &darr;</button><output>1080 × 1350 px &nbsp; / &nbsp; Portrait 4:5</output><details><summary>Add your own artwork</summary><p>Use only badges and photos you have permission to share.</p>
+<label>Home badge<input type="file" accept="image/png,image/jpeg,image/webp" id="badge0"></label>
+<label>Away badge<input type="file" accept="image/png,image/jpeg,image/webp" id="badge1"></label>
+<label>Header photo<input type="file" accept="image/png,image/jpeg,image/webp" id="photo"></label>
+<button id="clearart">Clear artwork</button><output id="artnote"></output></details></section></div></main>
 <script>
 const $=id=>document.getElementById(id),form=$('editor'),art=$('art'),ctx=art.getContext('2d'),caption=$('copytext'),channel=$('channel')
 const values=()=>Object.fromEntries(new FormData(form))
-let drafts={},revision=0
+let drafts={},revision=0,artwork={},draftVersion=-1
 function draw(){
- const {home,away,h,a,ground,league}=values(),acid='#c8ff42'
- ctx.fillStyle='#152d27';ctx.fillRect(0,0,1080,1350)
+ const {home,away,h,a,ground,league}=values()
+ const [ink,acid]=[['#152d27','#c8ff42'],['#141537','#7deaff'],['#520e21','#ffba91']][$('theme').selectedIndex]
+ ctx.fillStyle=ink;ctx.fillRect(0,0,1080,1350)
  ctx.save();ctx.translate(850,180);ctx.rotate(-.35)
  for(let i=0;i<17;i++){
    ctx.strokeStyle='rgba(189,255,89,.35)';ctx.lineWidth=3;ctx.beginPath()
    ctx.ellipse(i*9,0,140+i*32,500+i*18,0,0,7);ctx.stroke()
  }
  ctx.restore()
+ if(artwork.photo){
+   const img=artwork.photo,scale=Math.max(1080/img.width,550/img.height)
+   ctx.save();ctx.beginPath();ctx.rect(0,0,1080,550);ctx.clip()
+   ctx.globalAlpha=.38;ctx.drawImage(img,(1080-img.width*scale)/2,(550-img.height*scale)/2,img.width*scale,img.height*scale);ctx.restore()
+ }
  function text(str,x,y,size,max,color='white',align='left'){
    ctx.fillStyle=color;ctx.textAlign=align;ctx.font='900 '+size+'px Arial'
    ctx.fillText(str.toUpperCase(),x,y,max)
@@ -43,7 +68,9 @@ function draw(){
  ;[[home,h],[away,a]].forEach(([club,goals],i)=>{
    let y=550+i*255
    ctx.fillStyle=Number(goals)>Number(i?h:a)?acid:'#f3f4ec';ctx.fillRect(0,y,1080,241)
-   text(club,64,y+148,84,710,'#142623');text(goals,1016,y+178,169,202,'#142623','right')
+   const badge=artwork['badge'+i]
+   if(badge){const scale=124/Math.max(badge.width,badge.height);ctx.drawImage(badge,112-badge.width*scale/2,y+120-badge.height*scale/2,badge.width*scale,badge.height*scale)}
+   text(club,badge?200:64,y+148,84,badge?575:710,'#142623');text(goals,1016,y+178,169,202,'#142623','right')
  })
  text(ground,65,1155,45,950)
  ctx.fillStyle=acid;for(let x=65;x<1016;x+=19)ctx.fillRect(x,1240,7,43)
@@ -51,7 +78,11 @@ function draw(){
 function update(){ $('count').textContent=Array.from(caption.value).length+' characters';$('copy').disabled=!caption.value;$('copy').textContent='Copy caption' }
 channel.onchange=()=>{caption.value=drafts[channel.value]||'';update()}
 caption.oninput=()=>{drafts[channel.value]=caption.value;update()}
-form.oninput=()=>{revision++;draw();$('state').textContent='Details changed. Regenerate to update captions.'}
+form.oninput=e=>{
+ draw();if(['theme','ai'].includes(e.target.id))return
+ if($('language').value==='ta')$('ai').checked=false
+ $('ai').disabled=$('language').value==='ta'
+ revision++;$('state').textContent='Details changed. Regenerate to update captions.'}
 form.onsubmit=async e=>{
  e.preventDefault();const version=revision,ai=$('ai').checked
  $('generate').disabled=true;$('state').textContent='Preparing drafts…'
@@ -59,12 +90,108 @@ form.onsubmit=async e=>{
   const response=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values(),ai})})
   if(version!==revision)return
   if(!response.ok)throw Error('Check both club names, scores and venue. Clubs must be different.')
-  drafts=await response.json();channel.onchange()
+  const result=await response.json()
+  if(version!==revision)return
+  drafts=result;drafts.report=result.metadata.report;draftVersion=version;channel.onchange()
   $('state').textContent=drafts.metadata.ai?'Gemini draft · Check the facts before sharing.':ai?'Gemini unavailable · Used local captions.':'Local draft · No data sent externally.'
  }catch(err){$('state').textContent=err.message}finally{$('generate').disabled=false;$('ai').checked=false}
 }
 $('save').onclick=()=>{if(!form.reportValidity())return;const link=document.createElement('a');link.download='full-time.png';link.href=art.toDataURL();link.click()}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(caption.value);$('copy').textContent='Copied'}catch{caption.select();$('copy').textContent='Press Ctrl+C'}}
-fetch('/status').then(r=>r.json()).then(s=>{if(s.ai){$('aiOption').hidden=false;$('aiOption').style.display='block'}})
+fetch('/status').then(r=>r.json()).then(s=>{if(s.feed){$('refresh').disabled=false;$('feednote').textContent='Refresh on demand · Scores cached for one minute.'}if(s.ai){$('aiOption').hidden=false;$('aiOption').style.display='block'}})
+$('refresh').onclick=async()=>{
+ $('refresh').disabled=true
+ try{
+  const response=await fetch('/live',{method:'POST'}),feed=await response.json()
+  if(!response.ok)throw Error(feed.detail)
+  $('scores').replaceChildren()
+  for(const match of feed.rows){
+   const row=document.createElement('div')
+   row.textContent=match.league+' · '+match.status+' '+(match.minute==null?'':match.minute+'′')+'\n'+match.home+' '+(match.h??'–')+' : '+(match.a??'–')+' '+match.away
+   $('scores').append(row)
+  }
+  $('feednote').textContent=(feed.rows.length?'Last update':'No live games')+' · '+new Date(feed.fetched*1000).toLocaleTimeString()
+ }catch(e){$('feednote').textContent='Refresh failed. Previous results may be stale. '+e.message}
+ finally{$('refresh').disabled=false}
+}
+for(const key of ['badge0','badge1','photo']){
+ $(key).onchange=async()=>{
+  const file=$(key).files[0]
+  if(!file)return
+  $('artnote').textContent=''
+  try{
+   if(file.size>8000000||!['image/png','image/jpeg','image/webp'].includes(file.type))throw Error()
+   const img=await createImageBitmap(file)
+   if($(key).files[0]!==file){img.close();return}
+   artwork[key]?.close();artwork[key]=img;draw()
+  }catch{$('artnote').textContent='Use a PNG, JPEG or WebP under 8 MB.'}
+ }
+}
+$('clearart').onclick=()=>{
+ for(const key of ['badge0','badge1','photo']){$(key).value='';artwork[key]?.close()}
+ artwork={};draw()
+}
+const storageKey='footy-planner-v1',notice=$('planmsg')
+let items=[]
+try{items=JSON.parse(localStorage.getItem(storageKey)||'[]');if(!Array.isArray(items))items=[]}catch{notice.textContent='Storage unavailable.'}
+function saveItems(next){
+ try{localStorage.setItem(storageKey,JSON.stringify(next));items=next;renderPlan()}
+ catch{notice.textContent='Could not save. Check browser storage.'}
+}
+function downloadEvent(item){
+ const stamp=ms=>new Date(ms).toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
+ const esc=t=>t.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&')
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//FootyTracker//Planner//EN','BEGIN:VEVENT','UID:'+item.id+'@footy.local','DTSTAMP:'+stamp(Date.now()),'DTSTART:'+stamp(item.date),'DTEND:'+stamp(item.date+900000),'SUMMARY:'+esc(item.title),'DESCRIPTION:'+esc(item.text),'END:VEVENT','END:VCALENDAR']
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([lines.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}))
+ link.download='match-reminder.ics';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),3000)
+}
+function renderPlan(){
+ const box=$('scheduleList');box.replaceChildren()
+ let views=0,actions=0
+ for(const item of items){
+  views+=item.views||0;actions+=item.actions||0
+  const row=document.createElement('article')
+  row.textContent=new Date(item.date).toLocaleString()+' · '+item.title+'\n'+item.text+'\n'
+  function addButton(title,fn){const btn=document.createElement('button');btn.textContent=title;btn.onclick=fn;row.append(btn)}
+  addButton('Calendar',()=>downloadEvent(item))
+  addButton('Log results',()=>{
+   const v=prompt('Views for this post',item.views??0)
+   if(v===null)return
+   const n=prompt('Total likes, comments and shares',item.actions??0)
+   if(n===null)return
+   if(![v,n].every(x=>/^\d{1,10}$/.test(x))){notice.textContent='Use non-negative whole numbers.';return}
+   saveItems(items.map(x=>x===item?{...x,views:+v,actions:+n}:x))
+  })
+  addButton('Remove',()=>{if(confirm('Remove this saved draft and its results?'))saveItems(items.filter(x=>x!==item))})
+  box.append(row)
+ }
+ $('stats').textContent=items.length+' saved · '+views+' views · '+actions+' interactions'+(views?' · '+(actions/views*100).toFixed(1)+'% per view':'')
+}
+function ready(){
+ if(!caption.value.trim()||draftVersion!==revision){notice.textContent='Generate captions for the current match first.';return false}
+ return true
+}
+$('queue').onclick=()=>{
+ if(!ready())return
+ const date=new Date($('when').value).getTime()
+ if(!Number.isFinite(date)){notice.textContent='Choose a date and time.';return}
+ const {home,away}=values(),title=channel.selectedOptions[0].text+' • '+home+' vs '+away
+ notice.textContent='Caption saved locally. Export Calendar for a reminder. Artwork is not saved.'
+ saveItems([...items,{id:crypto.randomUUID(),date,title,text:caption.value}].sort((a,b)=>a.date-b.date))
+}
+$('share').onclick=async()=>{
+ if(!ready())return
+ if(!navigator.share){notice.textContent='Sharing unavailable here. Copy the caption and download the card.';return}
+ if(!confirm('Open the device share sheet with this caption and, if supported, the card?\n\n'+caption.value))return
+ try{
+  const payload={text:caption.value}
+  const file=new File([await new Promise(resolve=>art.toBlob(resolve))],'match.png',{type:'image/png'})
+  if(navigator.canShare?.({files:[file]}))payload.files=[file]
+  await navigator.share(payload)
+ }catch(e){if(e.name!=='AbortError')notice.textContent='Sharing unavailable. Use Copy and Download.'}
+}
+renderPlan()
+
 draw();form.requestSubmit()
 </script></html>

@@ -6,6 +6,9 @@ Turn a final score into a portrait match graphic and editable posts for Instagra
 
 ## Start on Windows
 
+After installing the prerequisites below, double-click **Start.cmd** in the extracted folder. It creates a local Python environment and installs dependencies on first use or when requirements change. Open the address printed in the terminal. For manual setup, follow the steps below.
+
+
 Download and extract the repository. With Python 3.11 installed, open PowerShell in the extracted folder and run
 
 ~~~powershell
@@ -22,11 +25,30 @@ Open [the match desk](http://127.0.0.1:8060). Press Ctrl+C in the terminal to st
 2. Select **Generate captions**. Switch platforms to edit each draft separately. Generating again replaces both drafts.
 3. Check the facts, copy the caption and download your card. Drafts last until you refresh.
 
+## Match desk
+
+- Switch between English and Tamil drafts and read the score-based match report. Tamil and match reports use local rules. Optional Gemini applies to English social captions.
+- Choose a poster style, add your own badges and header photo, then save a PNG. Artwork stays in memory.
+- Save the selected caption with a local time under **Plan & share**. The browser keeps it on this device. Select Calendar to download an ICS reminder. Log views and interactions manually to see the engagement rate. Removing the browser data removes the planner.
+- Review & share opens the device share sheet on supported browsers. Choose the recipient and complete the share yourself. Use Copy and Download where sharing is unavailable.
+- Optionally set FOOTBALL_API_KEY in the server environment for API-Football via API-Sports. Refresh scores on demand. Successful responses are cached for 60 seconds. Provider limits and fees may apply. Live games are kept separate from final score drafts.
+
+## Architecture
+
+~~~mermaid
+flowchart LR
+  A[Match form] --> B[FastAPI]
+  B --> C[Local templates or optional Gemini]
+  C --> D[Caption editor]
+  D --> E[Browser planner]
+  A --> F[Canvas poster]
+~~~
+
 ## Optional AI
 
 Install google-genai with the same Python interpreter and set GEMINI_API_KEY in the server environment before launching. Optionally set GEMINI_MODEL. Only checking the Gemini box sends your match details for that draft. Provider usage charges may apply. Failed generations fall back to a local template. Verify model output before publishing.
 
-This edition uses the original Python agent, fixture models and hashtag optimizer with a local FastAPI editor. It covers manual full-time results. It does not monitor matches, access browser profiles or publish to social accounts.
+This edition uses the original Python agent, fixture models and hashtag optimizer with a local FastAPI editor. It covers manual full-time results. Live scores refresh on request. The application never reads social account cookies or posts in the background.
 
 ## Tests
 
