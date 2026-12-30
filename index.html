@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FootyTracker | Match studio</title>
+<style>
+*{box-sizing:border-box}body{background:#101415;color:#fafaf6;font:15px system-ui;margin:0}main,header{max-width:1100px;margin:auto;padding:24px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #323637}strong{font:bold italic 24px Arial;letter-spacing:-1px}b,small{color:#cbff50}small{font:bold 12px monospace;letter-spacing:1.5px}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-2px;margin:0 0 6px}p,label,output{color:#b3bdbd;font-size:14px}p{margin:0 0 28px}.grid{display:grid;grid-template-columns:1fr 42%;gap:4%}section{min-width:0}form,.draft{background:#1b2022;border:1px solid #303638;border-radius:18px;padding:22px;margin-bottom:16px}label{display:block;flex:1;min-width:0;margin-top:14px}label.score{flex:0 0 75px}input,textarea,select,button{background:#101415;color:white;padding:12px;border-radius:9px;border:1px solid #394246;font:inherit}input:not([type=checkbox]),textarea{width:100%;margin-top:6px;font-size:16px}button{cursor:pointer;font-weight:650}button:hover{border-color:#cbff50}button:disabled{opacity:.5}button.primary{background:#cbff50;color:#141711;width:100%;margin-top:16px}textarea{resize:vertical;line-height:1.5;margin:15px 0 8px}canvas{width:100%;border-radius:15px;display:block}output{display:block;margin-top:8px}select{padding:9px}input{accent-color:#cbff50}input:focus,textarea:focus{outline:2px solid #cbff50}
+@media(max-width:760px){.grid{display:flex;flex-direction:column;gap:8px}main,header{padding:16px}form,.draft{padding:16px}small{font-size:10px}}
+</style>
+<header><strong><b>///</b> FootyTracker</strong><small>● MATCH DESK</small></header>
+<main><h1>Full-time studio</h1><p>Turn a final score into a match card and two editable captions.</p>
+<div class="grid"><section>
+<form id="editor"><small>01 &nbsp; MATCH DETAILS</small>
+<div class="row"><label>Home club<input name="home" required maxlength="32" value="North City"></label><label class="score">Goals<input type="number" name="h" min="0" max="99" required value="3"></label></div>
+<div class="row"><label>Away club<input name="away" required maxlength="32" value="Port Athletic"></label><label class="score">Goals<input type="number" name="a" min="0" max="99" required value="2"></label></div>
+<div class="row"><label>Competition<input name="league" required maxlength="32" value="Metro Cup"></label><label>Venue<input name="ground" required maxlength="32" value="Riverside Park"></label></div>
+<label id="aiOption" hidden style="display:none"><input id="ai" type="checkbox"> Send match details to Gemini for this draft</label>
+<button id="generate" class="primary">Generate captions &rarr;</button>
+<output id="state" aria-live="polite"></output></form>
+<div class="draft"><div class="row"><small>02 &nbsp; CAPTION</small><select id="channel" aria-label="Platform"><option value="content_instagram">Instagram</option><option value="content_x">X</option></select></div>
+<textarea aria-label="Editable caption" id="copytext" rows="6"></textarea>
+<div class="row"><output id="count"></output><button id="copy">Copy caption</button></div></div></section>
+<section><canvas aria-label="Full-time match graphic" width="1080" height="1350" id="art"></canvas>
+<button class="primary" id="save">Download PNG &nbsp; &darr;</button><output>1080 × 1350 px &nbsp; / &nbsp; Portrait 4:5</output></section></div></main>
+<script>
+const $=id=>document.getElementById(id),form=$('editor'),art=$('art'),ctx=art.getContext('2d'),caption=$('copytext'),channel=$('channel')
+const values=()=>Object.fromEntries(new FormData(form))
+let drafts={},revision=0
+function draw(){
+ const {home,away,h,a,ground,league}=values(),acid='#c8ff42'
+ ctx.fillStyle='#152d27';ctx.fillRect(0,0,1080,1350)
+ ctx.save();ctx.translate(850,180);ctx.rotate(-.35)
+ for(let i=0;i<17;i++){
+   ctx.strokeStyle='rgba(189,255,89,.35)';ctx.lineWidth=3;ctx.beginPath()
+   ctx.ellipse(i*9,0,140+i*32,500+i*18,0,0,7);ctx.stroke()
+ }
+ ctx.restore()
+ function text(str,x,y,size,max,color='white',align='left'){
+   ctx.fillStyle=color;ctx.textAlign=align;ctx.font='900 '+size+'px Arial'
+   ctx.fillText(str.toUpperCase(),x,y,max)
+ }
+ text('/// FootyTracker',65,100,38,450,acid)
+ text(league,65,300,44,920)
+ text('FULL TIME',52,474,170,965,acid)
+ ;[[home,h],[away,a]].forEach(([club,goals],i)=>{
+   let y=550+i*255
+   ctx.fillStyle=Number(goals)>Number(i?h:a)?acid:'#f3f4ec';ctx.fillRect(0,y,1080,241)
+   text(club,64,y+148,84,710,'#142623');text(goals,1016,y+178,169,202,'#142623','right')
+ })
+ text(ground,65,1155,45,950)
+ ctx.fillStyle=acid;for(let x=65;x<1016;x+=19)ctx.fillRect(x,1240,7,43)
+}
+function update(){ $('count').textContent=Array.from(caption.value).length+' characters';$('copy').disabled=!caption.value;$('copy').textContent='Copy caption' }
+channel.onchange=()=>{caption.value=drafts[channel.value]||'';update()}
+caption.oninput=()=>{drafts[channel.value]=caption.value;update()}
+form.oninput=()=>{revision++;draw();$('state').textContent='Details changed. Regenerate to update captions.'}
+form.onsubmit=async e=>{
+ e.preventDefault();const version=revision,ai=$('ai').checked
+ $('generate').disabled=true;$('state').textContent='Preparing drafts…'
+ try{
+  const response=await fetch('/draft',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...values(),ai})})
+  if(version!==revision)return
+  if(!response.ok)throw Error('Check both club names, scores and venue. Clubs must be different.')
+  drafts=await response.json();channel.onchange()
+  $('state').textContent=drafts.metadata.ai?'Gemini draft · Check the facts before sharing.':ai?'Gemini unavailable · Used local captions.':'Local draft · No data sent externally.'
+ }catch(err){$('state').textContent=err.message}finally{$('generate').disabled=false;$('ai').checked=false}
+}
+$('save').onclick=()=>{if(!form.reportValidity())return;const link=document.createElement('a');link.download='full-time.png';link.href=art.toDataURL();link.click()}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(caption.value);$('copy').textContent='Copied'}catch{caption.select();$('copy').textContent='Press Ctrl+C'}}
+fetch('/status').then(r=>r.json()).then(s=>{if(s.ai){$('aiOption').hidden=false;$('aiOption').style.display='block'}})
+draw();form.requestSubmit()
+</script></html>
